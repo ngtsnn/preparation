@@ -1,0 +1,77 @@
+---
+description: Enforce Project Next.js layout and src/ conventions when adding features or fixing bugs.
+globs: "**/src/**/*.{ts,tsx,js,jsx}"
+---
+
+# Project — project structure
+
+When implementing new features or fixing bugs, **place and edit files only in the locations below**. Do not invent parallel folders (for example, do not add `src/views/` or `src/api-client/` if the canonical place already exists).
+
+## Root layout (reference)
+
+```text
+Project-Name/
+├── public/                 # Static assets at site root only
+├── scripts/                # CI/build/utility scripts (not app runtime code)
+├── src/
+│   ├── app/                # Next.js App Router: routes, layouts, route handlers
+│   ├── assets/             # Images, fonts, media imported by the app
+│   ├── components/         # Shared UI (see subfolders below)
+│   ├── constants/          # Fixed strings, config literals, feature flags
+│   ├── features/           # Domain modules (colocate feature-specific UI + logic when scoped to one domain)
+│   ├── hooks/              # Reusable React hooks
+│   ├── i18n/               # i18n setup and plumbing
+│   ├── lib/                # Third-party wrappers and adapters
+│   ├── messages/           # Translation JSON / message catalogs
+│   ├── mocks/              # MSW setup; mocks/handlers/ for interceptors
+│   ├── screens/            # Full-page or major view compositions
+│   ├── services/           # HTTP/API clients and request/response mapping
+│   ├── store/              # Global client state (e.g. Zustand)
+│   ├── styles/             # Global CSS, tokens, variables (styles/colors/)
+│   ├── themes/             # Theme configuration
+│   ├── types/              # Shared TypeScript types and .d.ts
+│   └── utils/              # Pure utilities and formatters
+├── .env                    # Env vars (never commit secrets)
+├── next.config.ts
+├── eslint.config.mjs
+├── tsconfig.json
+└── vitest.config.ts
+```
+
+## Where to put what
+
+| Kind of change | Put it here |
+|----------------|-------------|
+| New route, layout, `loading.tsx`, `error.tsx`, metadata, or segment config | `src/app/` (use route groups like `(dashboard)/`, `(test)/`, `(ui-docs)/` when they already exist; keep `api/`, `auth/`, `pdpa/` boundaries) |
+| Next.js Route Handlers (`route.ts`) | `src/app/api/` (or the appropriate segment under `app/`) |
+| Fetching/calling backend APIs, mapping DTOs | `src/services/<area>/` (mirror existing areas: `login/`, `register/`, `user/`, `location/`, etc.) |
+| Full-page UI composition (wiring sections, data for one screen) | `src/screens/<domain>/` (e.g. `error/`, `officers/`, `register/`) |
+| Cross-route reusable UI | `src/components/` — `ui/` (primitives), `form/`, `icons/`, `layout/`, `providers/` as appropriate |
+| Domain-specific module (feature slice with its own components/hooks) | `src/features/<feature-name>/` |
+| Custom hooks used in multiple places | `src/hooks/` |
+| Global strings / flags / static tables | `src/constants/` |
+| User-facing copy for i18n | `src/messages/` (+ wire through `src/i18n/` as the project already does) |
+| Shared TS types | `src/types/` |
+| Pure formatting, small helpers with no React | `src/utils/` |
+| Client global state | `src/store/` |
+| MSW handlers or test doubles | `src/mocks/handlers/` |
+| Static files referenced from code | `src/assets/` or `public/` (prefer `public/` only when the file must be served at a fixed URL) |
+
+## Rules for features and bugfixes
+
+1. **Prefer existing folders** — extend `services/`, `screens/`, `components/`, or `features/` that already match the domain before adding new top-level directories under `src/`.
+2. **Thin `app/` pages** — keep route files focused on routing, metadata, and composing `screens/` or `features/`; avoid large inline UI or data logic in `page.tsx` when a `screen` or feature module exists or is appropriate.
+3. **API logic stays in `services/`** — no raw `fetch` scattered across components; centralize in `services` and reuse from hooks or screens.
+4. **Translations** — do not hardcode user-visible strings that the app internationalizes; add keys and entries under `src/messages/` and use the project’s i18n pattern.
+5. **Types** — shared contracts live in `src/types/`; feature-local types can live next to the feature if they are not reused.
+6. **Do not commit generated or dependency output** — `.next/`, `node_modules/`, `coverage/` are not source locations.
+
+## Components subfolders (quick map)
+
+- `components/ui/` — buttons, dialogs, generic primitives (Shadcn UI)
+- `components/form/` — inputs and form wrappers (React Hook Form)
+- `components/icons/` — SVGs and icon components (Lucide Icons)
+- `components/layout/` — shell UI (headers, sidebars)
+- `components/providers/` — app-wide React context providers
+
+When unsure between `screens/` and `features/`: use **`screens/`** for a full view tied to routing; use **`features/`** for a cohesive domain bundle that may be reused across multiple routes.
